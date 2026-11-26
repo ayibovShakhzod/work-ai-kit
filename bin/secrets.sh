@@ -68,12 +68,19 @@ case "${1:-}" in
   restore)
     own_terminal_only
     id=$(identity)
+    if [ -z "$WORK" ]; then
+      WORK=$(mktemp -d)
+      chmod 700 "$WORK"
+    fi
+    # Decrypt to a private temp file: tar then detects compressed and older uncompressed archives alike.
     for archive in secrets/company.tar.enc secrets/user.tar.enc secrets/memory-*.tar.enc secrets/repo-*.tar.enc; do
       [ -f "$archive" ] || continue
-      age -d -i "$id" "$archive" | tar -tf - | while IFS= read -r entry; do
+      age -d -i "$id" -o "$WORK/part.tar" "$archive"
+      tar -tf "$WORK/part.tar" | while IFS= read -r entry; do
         if [ -f "$entry" ]; then backup "$AIKIT/$entry" >/dev/null; fi
       done
-      age -d -i "$id" "$archive" | tar -xf -
+      tar -xf "$WORK/part.tar"
+      rm -f "$WORK/part.tar"
       echo "  восстановлено: $archive"
     done
     ;;

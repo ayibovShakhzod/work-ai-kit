@@ -81,9 +81,17 @@ sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi
 }
 
-# Fingerprint of files and folders (names and bytes), stable between runs.
+# Junk that never goes into archives; SKIP=<path> leaves out one more subtree.
+archive_excludes() {
+  EXCLUDES=(--exclude=.DS_Store --exclude='*.pyc' --exclude=__pycache__)
+  if [ -n "${SKIP:-}" ]; then EXCLUDES+=("--exclude=$SKIP"); fi
+}
+
+# Fingerprint of files and folders (names and bytes), stable between runs. Honours SKIP.
 content_hash() {
-  find "$@" -type f ! -name .DS_Store 2>/dev/null | LC_ALL=C sort | while IFS= read -r f; do
+  local prune=(-name .DS_Store -o -name '*.pyc' -o -name __pycache__)
+  if [ -n "${SKIP:-}" ]; then prune+=(-o -path "$SKIP"); fi
+  find "$@" \( "${prune[@]}" \) -prune -o -type f -print 2>/dev/null | LC_ALL=C sort | while IFS= read -r f; do
     printf '%s\n' "$f"
     cat "$f"
   done | sha256

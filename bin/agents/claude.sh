@@ -9,7 +9,8 @@ SETTINGS=$HOME/.claude/settings.json
 MEM=$AIKIT/memory
 RULE="Edit(/$MEM/**)"
 mkdir -p "$(dirname "$SETTINGS")"
-[ -f "$SETTINGS" ] || echo '{}' >"$SETTINGS"
+EXISTED=0
+if [ -f "$SETTINGS" ]; then EXISTED=1; else echo '{}' >"$SETTINGS"; fi
 
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT
@@ -20,6 +21,6 @@ if cmp -s <(jq -S . "$SETTINGS") <(jq -S . "$TMP"); then
   echo "  Claude Code: доступ к $MEM уже есть"
   exit 0
 fi
-backup "$SETTINGS"
+if [ "$EXISTED" = 1 ]; then backup "$SETTINGS"; fi
 cp "$TMP" "$SETTINGS"
 echo "  Claude Code: разрешены чтение и правка $MEM"

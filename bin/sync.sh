@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The only way to commit and push ai-kit; run it yourself, agents never do.
+# The only way to commit and push ai-kit; run it yourself when you decide, agents never do.
 #   sync.sh "<message>"            rebuild rules, encrypt private parts, check for secrets, commit by parts, push
 #   sync.sh --dry-run "<message>"  the same, but only shows what would be committed
 # Nothing changed -> nothing is committed. An advisor session (AIKIT_NO_SYNC=1) never syncs.
@@ -49,7 +49,8 @@ encrypt_part() {
   done
   hash=$(content_hash "${paths[@]}")
   if [ -f "$out" ] && [ "$(cat "$state" 2>/dev/null)" = "$hash" ]; then return 0; fi
-  tar -cf - "${paths[@]}" | age -R "$RECIPIENTS" -o "$out.tmp"
+  archive_excludes
+  tar -czf - "${EXCLUDES[@]}" "${paths[@]}" | age -R "$RECIPIENTS" -o "$out.tmp"
   mv "$out.tmp" "$out"
   echo "$hash" >"$state"
   echo "  зашифровано: $out"
@@ -57,8 +58,11 @@ encrypt_part() {
 
 encrypt_part company company/AGENTS.md company/AGENTS.md company/links.tsv company/skills company/knowledge repos/registry.tsv
 encrypt_part user user/agents user/agents
+# Notes and the tools/ folder are separate archives: notes change often, tools rarely.
 for d in memory/*/; do
-  [ -d "$d" ] && encrypt_part "memory-$(basename "$d")" "${d}MEMORY.md" "${d%/}"
+  [ -d "$d" ] || continue
+  SKIP="${d}tools" encrypt_part "memory-$(basename "$d")" "${d}MEMORY.md" "${d%/}"
+  encrypt_part "memory-$(basename "$d")-tools" "${d}tools" "${d}tools"
 done
 for d in repos/*/; do
   [ -d "$d" ] && encrypt_part "repo-$(basename "$d")" "${d%/}" "${d%/}"

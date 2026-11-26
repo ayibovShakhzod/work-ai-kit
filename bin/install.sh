@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# New machine, or a re-run (idempotent): private parts, rules, agent settings, links, repos, autosync.
+# New machine, or a re-run (idempotent): private parts, rules, agent settings, links, repos.
 # Whatever a link replaces is copied to ~/ai-kit-backup-<date>/ first.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -10,17 +10,14 @@ echo "1. Закрытые части: компания, память, репоз
 if [ -f "$AIKIT/company/AGENTS.md" ]; then
   echo "  уже на месте"
 elif ls "$AIKIT"/secrets/*.tar.enc >/dev/null 2>&1; then
-  "$AIKIT/bin/secrets.sh" restore
+  "$AIKIT/bin/secrets.sh" restore ||
+    echo "  не восстановлены (нужен пароль, только в своём терминале): продолжаю с открытой частью"
 else
   echo "  архивов нет, пропускаю"
 fi
 
 echo "2. Сборка правил"
-if [ -f "$AIKIT/repos/registry.tsv" ]; then
-  "$AIKIT/bin/build-agents.sh"
-else
-  echo "  нет реестра, пропускаю"
-fi
+"$AIKIT/bin/build-agents.sh"
 
 echo "3. Настройка агентов"
 found=0
@@ -44,9 +41,4 @@ while IFS=$'\t' read -r name path origin layer parts memory <&3; do
   fi
 done 3< <(registry_rows)
 
-echo "6. Автосинк"
-if [ -x "$AIKIT/bin/autosync.sh" ]; then
-  "$AIKIT/bin/autosync.sh" install || echo "  не включён: включите сами в своём терминале, bin/autosync.sh install"
-else
-  echo "  скрипта автосинка нет"
-fi
+echo "Синхронизация с репозиторием — вручную, когда решите: bin/sync.sh \"<сообщение>\""

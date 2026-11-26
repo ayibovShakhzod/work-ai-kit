@@ -1,0 +1,20 @@
+# Company data, memory and settings snapshots go to git only as encrypted archives in secrets/
+/company/AGENTS.md
+/company/AGENTS.router.md
+/company/links.tsv
+/company/skills/
+/company/knowledge/
+/memory/
+/repos/
+/user/agents/
+
+# Generated from core and the registry (names the work repos)
+/core/AGENTS.global.md
+
+# From secrets/ only encrypted files and the public key
+/secrets/*
+!/secrets/*.enc
+!/secrets/recipients.txt
+!/secrets/.gitkeep
+
+.DS_Store

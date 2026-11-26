@@ -1,0 +1,9 @@
+# source in ~/ai-kit	target path	agent
+# "dir/*" links every item of dir into the target folder. Company links live in company/links.tsv (encrypted).
+# Copilot gets nothing here on purpose: it sends what it reads to a third-party service.
+core/AGENTS.global.md	~/.claude/CLAUDE.md	claude
+core/AGENTS.global.md	~/.codex/AGENTS.md	codex
+user/skills/*	~/.claude/skills	claude
+user/skills/*	~/.codex/skills	codex
+company/skills/*	~/.claude/skills	claude
+company/skills/*	~/.codex/skills	codex
